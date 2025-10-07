@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+
+<AnchorPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.system.demo.controller.LoginController"
+            prefWidth="600.0" prefHeight="400.0">
+
+    <children>
+        <Pane prefHeight="400.0" prefWidth="350.0" style="-fx-background-color: #db2f21;">
+            <children>
+                <Label layoutX="60" layoutY="90" style="-fx-text-fill: white; -fx-font-weight: bold;"
+                       text="Sistema de Gestión de Ventas" />
+                <ImageView fitHeight="150.0" fitWidth="200.0" layoutX="75.0" layoutY="125.0" preserveRatio="true">
+                    <image>
+                        <Image url="@../images/usuario_foto.png" />
+                    </image>
+                </ImageView>
+                <Label layoutX="51.0" layoutY="290.0" style="-fx-text-fill: white;"
+                       text="Bienvenido de nuevo! Por favor completa los campos" />
+            </children>
+        </Pane>
+
+        <Label layoutX="400.0" layoutY="67.0" style="-fx-font-size: 18px; -fx-font-weight: bold;"
+               text="Iniciar Sesión" />
+        <Label layoutX="367.0" layoutY="120.0" text="Usuario" />
+        <Label layoutX="367.0" layoutY="180.0" text="Contraseña" />
+
+        <TextField fx:id="txtUsername" layoutX="367.0" layoutY="140.0"
+                   prefWidth="200.0" promptText="Introduzca su usuario" />
+        <PasswordField fx:id="txtPassword" layoutX="367.0" layoutY="200.0"
+                       prefWidth="200.0" promptText="Introduzca su contraseña" />
+
+        <Button layoutX="367.0" layoutY="250.0" prefWidth="200.0"
+                style="-fx-background-color: #db2f21; -fx-text-fill: white; -fx-font-weight: bold;"
+                text="Iniciar Sesión"
+                onAction="#handleLogin" />
+    </children>
+</AnchorPane>
