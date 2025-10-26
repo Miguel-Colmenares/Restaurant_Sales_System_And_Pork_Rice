@@ -186,7 +186,8 @@
                   <TableColumn fx:id="colNombre" minWidth="0.0" prefWidth="183.20001220703125" text="Nombre Producto" />
                   <TableColumn fx:id="colCantidad" prefWidth="74.4000244140625" text="Cantidad" />
                   <TableColumn fx:id="colSubtotal" prefWidth="132.0" text="SubTotal" />
-               </columns></TableView>
+               </columns>
+            </TableView>
             <Button layoutX="23.0" layoutY="278.0" mnemonicParsing="false" prefHeight="24.0" prefWidth="89.0" style="-fx-background-color: white; -fx-border-color: #8C0000; -fx-border-width: 1; -fx-border-radius: 15; -fx-background-radius: 40;" text="Proteina">
                <font>
                   <Font size="13.0" />
@@ -296,7 +297,7 @@
                   <Font size="13.0" />
                </font>
             </Button>
-            <Button layoutX="752.0" layoutY="563.0" mnemonicParsing="false" prefHeight="48.0" prefWidth="189.0" style="-fx-background-color: white; -fx-border-color: #8C0000; -fx-border-width: 1; -fx-background-radius: 40;" text="Confirmar Venta">
+            <Button layoutX="752.0" layoutY="563.0" mnemonicParsing="false" onAction="#confirmarVenta" prefHeight="48.0" prefWidth="189.0" style="-fx-background-color: white; -fx-border-color: #8C0000; -fx-border-width: 1; -fx-background-radius: 40;" text="Confirmar Venta">
                <font>
                   <Font size="13.0" />
                </font>

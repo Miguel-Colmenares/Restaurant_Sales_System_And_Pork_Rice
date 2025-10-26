@@ -1,12 +1,19 @@
 package com.system.demo.controller;
 
 import com.system.demo.model.*;
+import com.system.demo.service.ProductoService;
+import com.system.demo.service.VentaService;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Component
 public class MenuController {
@@ -21,19 +28,27 @@ public class MenuController {
     private TableColumn<Producto, Double> colPrecio;
 
     @FXML
-    private TableColumn<Producto, Integer> colCantidad; // esta será la cantidad/stock mostrada
+    private TableColumn<Producto, Integer> colCantidad;
 
     @FXML
     private TableColumn<Producto, Double> colSubtotal;
 
     @FXML
     private Label lblTotal;
-    
+
     @FXML
-    private TextField txtCantidad; 
+    private TextField txtCantidad;
 
     private ObservableList<Producto> listaProductos = FXCollections.observableArrayList();
     private double total = 0;
+
+    @Autowired
+    private ProductoService productoService;
+
+    @Autowired
+    private VentaService ventaService;
+
+    private Usuario usuarioActual;
 
     @FXML
     public void initialize() {
@@ -41,15 +56,18 @@ public class MenuController {
         colPrecio.setCellValueFactory(new PropertyValueFactory<>("precio"));
         colCantidad.setCellValueFactory(new PropertyValueFactory<>("stock"));
         colSubtotal.setCellValueFactory(cellData -> {
-        Producto p = cellData.getValue();
-        return new javafx.beans.property.SimpleDoubleProperty(p.getPrecio() * p.getStock()).asObject();
-    });
+            Producto p = cellData.getValue();
+            return new javafx.beans.property.SimpleDoubleProperty(p.getPrecio() * p.getStock()).asObject();
+        });
 
         tablaVenta.setItems(listaProductos);
-        
     }
 
-    // ==================== LECHONAS ====================
+    public void setUsuarioActual(Usuario usuario) {
+        this.usuarioActual = usuario;
+    }
+
+    // ==================== BOTONES DE PRODUCTOS ====================
     @FXML public void agregarLechonaPequena() { agregarProducto(new ProductoLechona("Lechona Pequeña", "Porción pequeña", 10, 10000, "250g")); }
     @FXML public void agregarLechonaPersonal() { agregarProducto(new ProductoLechona("Lechona Personal", "Porción personal", 10, 12000, "300g")); }
     @FXML public void agregarLechonaMediana() { agregarProducto(new ProductoLechona("Lechona Mediana", "Porción mediana", 10, 15000, "400g")); }
@@ -60,12 +78,10 @@ public class MenuController {
     @FXML public void agregarCuero5() { agregarProducto(new ProductoLechona("Cuero x5", "Porción de 5 unidades", 10, 5000, "5 unidades")); }
     @FXML public void agregarArepa() { agregarProducto(new ProductoLechona("Arepa", "Adición", 10, 400, "1 unidad")); }
 
-    // ==================== RESTAURANTE ====================
     @FXML public void agregarCorriente() { agregarProducto(new ProductoRestaurante("Corriente", "Plato del día", 10, 12000, "Corriente", null)); }
     @FXML public void agregarFrijolada() { agregarProducto(new ProductoRestaurante("Frijolada", "Plato típico", 10, 13000, "Especial", null)); }
     @FXML public void agregarSancocho() { agregarProducto(new ProductoRestaurante("Sancocho", "Sopa tradicional", 10, 18000, "Sopa", null)); }
 
-    // ==================== BEBIDAS ====================
     @FXML public void agregarBebida15() { agregarProducto(new Producto("Gaseosa 1.5L", "Botella grande", 10, 8000)); }
     @FXML public void agregarBebida1L() { agregarProducto(new Producto("Gaseosa 1L", "Botella mediana", 10, 5500)); }
     @FXML public void agregarBebida500() { agregarProducto(new Producto("Gaseosa 500ml", "Botella pequeña", 10, 4000)); }
@@ -80,26 +96,76 @@ public class MenuController {
     @FXML public void agregarAguaVaso() { agregarProducto(new Producto("Agua en vaso", "Agua servida", 10, 1000)); }
 
     // ==================== MÉTODOS DE LÓGICA ====================
-   private void agregarProducto(Producto producto) {
-    int cantidad = 1; // por defecto
-    try {
-        cantidad = Integer.parseInt(txtCantidad.getText());
-        if (cantidad <= 0) cantidad = 1;
-    } catch (NumberFormatException e) {
-        cantidad = 1;
+    private void agregarProducto(Producto producto) {
+        int cantidad = 1;
+        try {
+            cantidad = Integer.parseInt(txtCantidad.getText());
+            if (cantidad <= 0) cantidad = 1;
+        } catch (NumberFormatException e) {
+            cantidad = 1;
+        }
+
+        Producto copiaProducto = new Producto(producto.getNombre(), producto.getDescripcion(), cantidad, producto.getPrecio());
+        listaProductos.add(copiaProducto);
+
+        total += producto.getPrecio() * cantidad;
+        lblTotal.setText(String.format("Total: $%,.0f", total));
     }
 
-    // Creamos copia del producto con stock = cantidad seleccionado
-    Producto copiaProducto = new Producto(producto.getNombre(), producto.getDescripcion(), cantidad, producto.getPrecio());
+    @FXML
+public void confirmarVenta() {
+    if (listaProductos.isEmpty()) {
+        mostrarAlerta("No hay productos seleccionados", Alert.AlertType.WARNING);
+        return;
+    }
 
-    // Añadimos a la tabla y actualizamos total
-    listaProductos.add(copiaProducto);
-    total += producto.getPrecio() * cantidad;
-    lblTotal.setText(String.format("Total: $%,.0f", total));
+    try {
+        List<VentaDetalle> detalles = new ArrayList<>();
+        for (Producto p : listaProductos) {
+            Producto productoBD = productoService.buscarPorNombre(p.getNombre());
+            if (productoBD == null) {
+                mostrarAlerta("El producto " + p.getNombre() + " no existe en la base de datos. Compra cancelada.", Alert.AlertType.ERROR);
+                return;
+            }
+
+            VentaDetalle detalle = new VentaDetalle();
+            detalle.setProducto(productoBD);
+            detalle.setCantidad(p.getStock());
+            detalle.setSubtotal(p.getPrecio() * p.getStock());
+            detalles.add(detalle);
+        }
+
+        Venta venta = new Venta();
+        venta.setProductos(detalles);
+        venta.setUsuario(usuarioActual);
+        venta.setTotal(total);
+        venta.setFecha(LocalDateTime.now());
+
+        // Aquí es donde asignas la venta a cada detalle
+        for (VentaDetalle detalle : detalles) {
+            detalle.setVenta(venta);
+        }
+
+        ventaService.confirmarVenta(venta);
+
+        listaProductos.clear();
+        total = 0;
+        lblTotal.setText("Total: $0");
+
+        mostrarAlerta("Venta registrada con éxito", Alert.AlertType.INFORMATION);
+
+    } catch (Exception e) {
+        e.printStackTrace();
+        mostrarAlerta("Error al registrar la venta: " + e.getMessage(), Alert.AlertType.ERROR);
+    }
 }
 
-@FXML public void confirmarVenta() {
-    
 
-}
+    private void mostrarAlerta(String mensaje, Alert.AlertType tipo) {
+        Alert alert = new Alert(tipo);
+        alert.setTitle("Sistema de Ventas");
+        alert.setHeaderText(null);
+        alert.setContentText(mensaje);
+        alert.showAndWait();
+    }
 }

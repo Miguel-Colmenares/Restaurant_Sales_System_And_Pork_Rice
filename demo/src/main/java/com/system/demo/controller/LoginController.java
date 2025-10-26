@@ -46,8 +46,8 @@ public class LoginController {
             try {
                 // 👇 Ajusta la ruta si tu FXML está dentro de una subcarpeta (por ejemplo: /view/Menu.fxml)
                 FXMLLoader loader = new FXMLLoader(getClass().getResource("/Menu.fxml"));
-                loader.setControllerFactory(springContext::getBean); // ✅ importante para usar Spring
-                Parent root = loader.load();
+                loader.setControllerFactory(springContext::getBean); // Spring crea el controlador
+                Parent root = loader.load(); 
 
                 Stage stage = new Stage();
                 stage.setTitle("Menú Principal");
